@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Inicio{% endblock %}
+
+{% block contenido %}
+<section class="portada text-center mb-5">
+  <h1 class="display-5">Todo para su mejor amigo, en Cali</h1>
+  <p class="lead">Alimento, accesorios y servicios de peluquería, veterinaria y paseos con cita.</p>
+  <a class="btn btn-light btn-lg me-2" href="{% url 'lista_productos' %}">Ver productos</a>
+  <a class="btn btn-outline-light btn-lg" href="{% url 'lista_servicios' %}">Agendar un servicio</a>
+</section>
+
+<h2 class="mb-3">Productos destacados</h2>
+<div class="row g-3 mb-5">
+  {% for producto in destacados %}
+  <div class="col-sm-6 col-lg-3">
+    <div class="card tarjeta-producto h-100">
+      {% if producto.imagen %}
+      <img class="card-img-top imagen-producto" src="{{ producto.imagen.url }}" alt="{{ producto.nombre }}">
+      {% else %}
+      <div class="sin-imagen">🦴</div>
+      {% endif %}
+      <div class="card-body">
+        <h5 class="card-title">{{ producto.nombre }}</h5>
+        <p class="precio mb-2">${{ producto.precio|floatformat:0 }}</p>
+        <a class="btn btn-sm btn-success" href="{% url 'detalle_producto' producto.id %}">Ver detalle</a>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <p class="text-muted">Aún no hay productos cargados.</p>
+  {% endfor %}
+</div>
+
+<h2 class="mb-3">Nuestros servicios</h2>
+<div class="row g-3">
+  {% for servicio in servicios %}
+  <div class="col-md-4">
+    <div class="card tarjeta-servicio h-100">
+      <div class="card-body">
+        <span class="badge etiqueta mb-2">{{ servicio.get_tipo_display }}</span>
+        <h5 class="card-title">{{ servicio.nombre }}</h5>
+        <p class="card-text">{{ servicio.descripcion }}</p>
+        <p class="precio mb-0">${{ servicio.precio|floatformat:0 }}</p>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <p class="text-muted">Aún no hay servicios cargados.</p>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Productos{% endblock %}
+
+{% block contenido %}
+<h1 class="h3 mb-3">Productos para su mascota</h1>
+
+<form class="row g-2 mb-4" method="get">
+  <div class="col-md-4">
+    <select class="form-select" name="categoria">
+      <option value="">Todas las categorías</option>
+      {% for categoria in categorias %}
+      <option value="{{ categoria.id }}" {% if categoria_id == categoria.id|stringformat:"s" %}selected{% endif %}>{{ categoria.nombre }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-5">
+    <input class="form-control" type="search" name="q" value="{{ busqueda }}" placeholder="Buscar por nombre">
+  </div>
+  <div class="col-md-3">
+    <button class="btn btn-success" type="submit">Filtrar</button>
+    <a class="btn btn-link" href="{% url 'lista_productos' %}">Limpiar</a>
+  </div>
+</form>
+
+<div class="row g-3">
+  {% for producto in productos %}
+  <div class="col-sm-6 col-lg-3">
+    <div class="card tarjeta-producto h-100">
+      {% if producto.imagen %}
+      <img class="card-img-top imagen-producto" src="{{ producto.imagen.url }}" alt="{{ producto.nombre }}">
+      {% else %}
+      <div class="sin-imagen">🦴</div>
+      {% endif %}
+      <div class="card-body">
+        <span class="badge etiqueta mb-2">{{ producto.categoria.nombre }}</span>
+        <h5 class="card-title">{{ producto.nombre }}</h5>
+        <p class="precio mb-1">${{ producto.precio|floatformat:0 }}</p>
+        {% if producto.stock > 0 %}
+        <small class="text-success">Disponible</small>
+        {% else %}
+        <small class="text-danger">Agotado</small>
+        {% endif %}
+      </div>
+      <div class="card-footer bg-transparent border-0">
+        <a class="btn btn-sm btn-success" href="{% url 'detalle_producto' producto.id %}">Ver detalle</a>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <p class="text-muted">No encontramos productos con esos criterios.</p>
+  {% endfor %}
+</div>
+{% endblock %}

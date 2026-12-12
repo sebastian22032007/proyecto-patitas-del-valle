@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Página no encontrada{% endblock %}
+
+{% block contenido %}
+<div class="text-center py-5">
+  <p class="display-1">🐕‍🦺</p>
+  <h1>Esta página se perdió paseando</h1>
+  <p class="lead">No encontramos lo que busca. Puede que la dirección esté mal escrita o que el producto ya no exista.</p>
+  <a class="btn btn-success" href="{% url 'inicio' %}">Volver al inicio</a>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Nueva mascota{% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <h1 class="h3 mb-3">Registrar una mascota</h1>
+    {% include 'incluidos/errores.html' %}
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label" for="nombre">Nombre</label>
+        <input class="form-control" type="text" id="nombre" name="nombre" value="{{ datos.nombre }}" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="especie">Especie</label>
+        <select class="form-select" id="especie" name="especie" required>
+          {% for codigo, nombre in especies %}
+          <option value="{{ codigo }}" {% if datos.especie == codigo %}selected{% endif %}>{{ nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="raza">Raza (opcional)</label>
+        <input class="form-control" type="text" id="raza" name="raza" value="{{ datos.raza }}">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="edad_anios">Edad en años</label>
+        <input class="form-control" type="number" min="0" max="40" id="edad_anios" name="edad_anios"
+               value="{{ datos.edad_anios|default:'1' }}" required>
+      </div>
+      <button class="btn btn-success" type="submit">Guardar mascota</button>
+      <a class="btn btn-link" href="{% url 'perfil' %}">Cancelar</a>
+    </form>
+  </div>
+</div>
+{% endblock %}
