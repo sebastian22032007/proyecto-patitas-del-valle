@@ -9,6 +9,9 @@
 <div class="row g-4">
   <div class="col-md-6">
     <h2 class="h5">Resumen</h2>
+
+    {% if items %}
+    <h3 class="h6 text-muted">Productos</h3>
     <ul class="list-group mb-2">
       {% for item in items %}
       <li class="list-group-item d-flex justify-content-between">
@@ -17,9 +20,32 @@
       </li>
       {% endfor %}
       <li class="list-group-item d-flex justify-content-between fw-bold">
-        <span>Total</span><span class="precio">${{ total|floatformat:0 }}</span>
+        <span>Subtotal productos</span><span class="precio">${{ total|floatformat:0 }}</span>
       </li>
     </ul>
+    {% endif %}
+
+    {% if citas %}
+    <h3 class="h6 text-muted">Servicios agendados</h3>
+    <ul class="list-group mb-2">
+      {% for cita in citas %}
+      <li class="list-group-item d-flex justify-content-between">
+        <span>{{ cita.servicio.nombre }} — {{ cita.mascota.nombre }} ({{ cita.fecha_hora|date:"d/m/Y H:i" }})</span>
+        <span>${{ cita.servicio.precio|floatformat:0 }}</span>
+      </li>
+      {% endfor %}
+      <li class="list-group-item d-flex justify-content-between fw-bold">
+        <span>Subtotal servicios</span><span class="precio">${{ total_citas|floatformat:0 }}</span>
+      </li>
+    </ul>
+    {% endif %}
+
+    <ul class="list-group mb-2">
+      <li class="list-group-item d-flex justify-content-between fw-bold fs-5">
+        <span>Total</span><span class="precio">${{ total_general|floatformat:0 }}</span>
+      </li>
+    </ul>
+
     <a href="{% url 'ver_carrito' %}">← Modificar carrito</a>
   </div>
 

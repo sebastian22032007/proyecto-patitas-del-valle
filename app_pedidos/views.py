@@ -1,9 +1,12 @@
+from decimal import Decimal
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from app_agenda.models import Cita
 from app_catalogo.models import Producto
 from app_usuarios.models import Perfil
 from app_usuarios.permisos import es_administrador
@@ -11,9 +14,31 @@ from app_usuarios.permisos import es_administrador
 from . import carrito
 from .models import DetallePedido, Pedido
 
+
+def citas_pendientes_de(request):
+    """Citas del usuario que aún no se han pagado (no están ligadas a ningún pedido)."""
+    if not request.user.is_authenticated:
+        return Cita.objects.none()
+    return (
+        Cita.objects.filter(cliente=request.user, pedido__isnull=True, estado__in=["SOLICITADA", "CONFIRMADA"])
+        .select_related("servicio", "mascota")
+        .order_by("fecha_hora")
+    )
+
+
 def ver_carrito(request):
     items, total = carrito.detallar(request)
-    return render(request, "app_pedidos/carrito.html", {"items": items, "total": total})
+    citas = citas_pendientes_de(request)
+    total_citas = sum((cita.servicio.precio for cita in citas), Decimal("0"))
+
+    contexto = {
+        "items": items,
+        "total": total,
+        "citas": citas,
+        "total_citas": total_citas,
+        "total_general": total + total_citas,
+    }
+    return render(request, "app_pedidos/carrito.html", contexto)
 
 
 @require_POST
@@ -65,8 +90,12 @@ def vaciar_carrito(request):
 @login_required
 def confirmar_pedido(request):
     items, total = carrito.detallar(request)
-    if not items:
-        messages.warning(request, "Su carrito está vacío. Agregue productos antes de confirmar.")
+    citas = citas_pendientes_de(request)
+    total_citas = sum((cita.servicio.precio for cita in citas), Decimal("0"))
+    total_general = total + total_citas
+
+    if not items and not citas:
+        messages.warning(request, "Su carrito está vacío. Agregue productos o agende un servicio antes de confirmar.")
         return redirect("lista_productos")
 
     perfil = Perfil.objects.filter(usuario=request.user).first()
@@ -87,8 +116,6 @@ def confirmar_pedido(request):
 
         if not datos["direccion_entrega"]:
             errores.append("La dirección de entrega es obligatoria.")
-        if total < 20000:
-            errores.append("El valor mínimo del pedido es $20.000.")
         if datos["metodo_pago"] not in metodos_validos:
             errores.append("Seleccione un método de pago válido.")
         for item in items:
@@ -97,16 +124,19 @@ def confirmar_pedido(request):
                 errores.append(f"«{producto.nombre}» ya no está disponible.")
             elif item["cantidad"] > producto.stock:
                 errores.append(f"Solo quedan {producto.stock} unidad(es) de «{producto.nombre}».")
+        for cita in citas:
+            if cita.estado == "CANCELADA":
+                errores.append(f"La cita de «{cita.servicio.nombre}» fue cancelada y no se puede pagar.")
 
         if not errores:
-            # transaction.atomic: o se guarda TODO el pedido, o no se guarda nada.
+            # transaction.atomic: o se guarda TODO el pedido (productos + citas), o no se guarda nada.
             with transaction.atomic():
                 pedido = Pedido.objects.create(
                     cliente=request.user,
                     direccion_entrega=datos["direccion_entrega"],
                     metodo_pago=datos["metodo_pago"],
                     notas=datos["notas"],
-                    total=total,
+                    total=total_general,
                 )
                 for item in items:
                     producto = item["producto"]
@@ -120,6 +150,10 @@ def confirmar_pedido(request):
                     producto.stock -= item["cantidad"]
                     producto.save(update_fields=["stock"])
 
+                for cita in citas:
+                    cita.pedido = pedido
+                    cita.save(update_fields=["pedido"])
+
             carrito.vaciar(request)
             messages.success(request, f"¡Gracias por su compra! Su pedido #{pedido.id} fue registrado.")
             return redirect("detalle_pedido", id=pedido.id)
@@ -127,6 +161,9 @@ def confirmar_pedido(request):
     contexto = {
         "items": items,
         "total": total,
+        "citas": citas,
+        "total_citas": total_citas,
+        "total_general": total_general,
         "datos": datos,
         "errores": errores,
         "metodos_pago": Pedido.METODOS_PAGO,
